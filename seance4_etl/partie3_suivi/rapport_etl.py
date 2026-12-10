@@ -12,7 +12,13 @@ import pandas as pd
 
 def choisir_execution(chargement: pd.DataFrame, id_execution=None, date_extraction=None) -> pd.Series:
     """La ligne de chargement.csv demandée : par identifiant, sinon la dernière pour cette date."""
-    # COMPLÉTEZ
+    if id_execution:
+        choix = chargement[chargement["id_execution"] == id_execution]
+    else:
+        choix = chargement[chargement["date_extraction"] == date_extraction]
+    if choix.empty:
+        raise SystemExit("Aucune exécution trouvée dans chargement.csv pour ce critère.")
+    return choix.sort_values("id_execution").iloc[-1]
 
 
 def compter_niveaux(log_path: Path, id_execution: str) -> dict:
@@ -21,8 +27,19 @@ def compter_niveaux(log_path: Path, id_execution: str) -> dict:
     Indice : la ligne « Début de l'ETL ... (exécution <id>) » ouvre le bloc de l'exécution,
     la ligne « Début de l'ETL » suivante le ferme.
     """
-    # COMPLÉTEZ
-    return {"WARN": 0, "ERROR": 0}
+    niveaux = {"WARN": 0, "ERROR": 0}
+    if not log_path.exists():
+        return niveaux
+    dans_bloc = False
+    for ligne in log_path.read_text(encoding="utf-8").splitlines():
+        if "Début de l'ETL" in ligne:
+            dans_bloc = f"(exécution {id_execution})" in ligne
+            continue
+        if dans_bloc:
+            for niveau in niveaux:
+                if f"[{niveau}]" in ligne:
+                    niveaux[niveau] += 1
+    return niveaux
 
 
 def indicateurs(run: pd.Series, historique: pd.DataFrame, path_input: Path,
@@ -30,7 +47,24 @@ def indicateurs(run: pd.Series, historique: pd.DataFrame, path_input: Path,
     """Tableau (Indicateur, Valeur). Minimum : statut, durée, forums traités, lignes lues,
     lignes après transformation, lignes chargées, total cumulé de posts, nb WARN et ERROR,
     forums sans nouvelle ligne."""
-    # COMPLÉTEZ
+    hist = historique[historique["id_execution"] == run["id_execution"]]
+    sans_nouveau = sorted(hist.loc[hist["nb_lignes_chargees"] == 0, "forum"])
+    fichier_posts = path_output / "posts_reddit.csv"
+    total = len(pd.read_csv(fichier_posts, usecols=["id_post"])) if fichier_posts.exists() else 0
+    niveaux = compter_niveaux(log_path, run["id_execution"])
+    lignes = [
+        ("Statut", run["statut"]),
+        ("Durée (s)", run["duree_secondes"]),
+        ("Forums traités", len(hist)),
+        ("Lignes lues", run["nb_lignes_lues"]),
+        ("Lignes après transformation", run["nb_lignes_transformees"]),
+        ("Lignes chargées (nouvelles)", run["nb_lignes_chargees"]),
+        ("Total cumulé de posts", total),
+        ("Nombre de WARN", niveaux["WARN"]),
+        ("Nombre d'ERROR", niveaux["ERROR"]),
+        ("Forums sans nouvelle ligne", ", ".join(sans_nouveau) or "aucun"),
+    ]
+    return pd.DataFrame(lignes, columns=["Indicateur", "Valeur"])
 
 
 def main() -> None:
@@ -49,9 +83,29 @@ def main() -> None:
     run = choisir_execution(chargement, a.id_execution, a.date_extraction)
     table = indicateurs(run, historique, Path(a.path_input), out, Path(a.log_path))
 
-    # COMPLÉTEZ : écrire rapport_<date_extraction>.html
-    # (table.to_html(index=False) dans une page HTML minimale, statut et message d'erreur en tête,
-    #  puis l'historique des exécutions de la même date en bonus)
+    date = run["date_extraction"]
+    erreur = run["message_erreur"] if isinstance(run["message_erreur"], str) else ""
+    couleur = "#1a7f37" if run["statut"] == "succès" else "#c62828"
+    memes = chargement[chargement["date_extraction"] == date]
+    par_forum = historique[historique["id_execution"] == run["id_execution"]]
+    html = f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rapport ETL {date}</title>
+<style>body{{font-family:sans-serif;margin:2em;max-width:900px}} table{{border-collapse:collapse;margin:1em 0}}
+td,th{{border:1px solid #ccc;padding:4px 10px;text-align:left}} th{{background:#f2f2f2}}</style></head>
+<body>
+<h1>Rapport d'exécution de l'ETL · extraction du {date}</h1>
+<p>Exécution <code>{run["id_execution"]}</code> · statut <b style="color:{couleur}">{run["statut"]}</b></p>
+{f"<p style='color:#c62828'>Erreur : {erreur}</p>" if erreur else ""}
+<h2>Indicateurs</h2>
+{table.to_html(index=False)}
+<h2>Détail par forum</h2>
+{par_forum[["forum", "nb_lignes_lues", "nb_lignes_chargees"]].to_html(index=False) if not par_forum.empty else "<p>Aucun forum lu.</p>"}
+<h2>Historique des exécutions pour cette date</h2>
+{memes[["id_execution", "statut", "duree_secondes", "nb_lignes_lues", "nb_lignes_chargees"]].to_html(index=False)}
+</body></html>"""
+    sortie = Path(f"rapport_{date}.html")
+    sortie.write_text(html, encoding="utf-8")
+    print(f"Rapport écrit : {sortie}")
 
 
 if __name__ == "__main__":
