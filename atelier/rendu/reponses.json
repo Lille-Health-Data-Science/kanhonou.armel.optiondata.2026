@@ -63,5 +63,146 @@
     "femmes": 195,
     "documents_du_type": 116,
     "age_moyen_du_service": 55.27
+  },
+  "C": {
+    "index_fr": "cr_avc",
+    "documents_brut": 419,
+    "documents_fr": 419,
+    "analyse": [
+      "exacerb",
+      "bronchopneumopath",
+      "a",
+      "ete",
+      "trait"
+    ],
+    "analyse_recherche": [
+      "acident",
+      "infarctu",
+      "avc",
+      "vasculair",
+      "cerebral",
+      "cerebral"
+    ],
+    "q1": 146,
+    "q2": 32,
+    "q3": 5,
+    "q4_brut": 23,
+    "q4_fr": 211,
+    "q5_total": 211,
+    "q5_service_tete": "Urgences",
+    "q5_service_tete_n": 41,
+    "q5_age_moyen": 56.5,
+    "q5_patients": 152,
+    "q5_par_jour": {
+      "2026-11-30": 42,
+      "2026-12-01": 47,
+      "2026-12-02": 38,
+      "2026-12-03": 35,
+      "2026-12-04": 49
+    },
+    "q6_id": "CR24255",
+    "requetes": {
+      "Q1": {
+        "query": {
+          "match": {
+            "texte": "accident vasculaire cérébral"
+          }
+        }
+      },
+      "Q2": {
+        "query": {
+          "match_phrase": {
+            "texte": "accident vasculaire cérébral"
+          }
+        }
+      },
+      "Q3": {
+        "query": {
+          "bool": {
+            "must": [
+              {
+                "match_phrase": {
+                  "texte": "accident vasculaire cérébral"
+                }
+              }
+            ],
+            "filter": [
+              {
+                "term": {
+                  "service": "Urgences"
+                }
+              },
+              {
+                "range": {
+                  "date": {
+                    "gte": "2026-12-03",
+                    "time_zone": "Europe/Paris"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Q4": {
+        "query": {
+          "match": {
+            "texte": "AVC"
+          }
+        }
+      },
+      "Q5": {
+        "size": 0,
+        "query": {
+          "match_phrase": {
+            "texte": "accident vasculaire cérébral"
+          }
+        },
+        "aggs": {
+          "par_service": {
+            "terms": {
+              "field": "service"
+            }
+          },
+          "age_moyen": {
+            "avg": {
+              "field": "age"
+            }
+          },
+          "patients": {
+            "cardinality": {
+              "field": "patient_id"
+            }
+          },
+          "par_jour": {
+            "date_histogram": {
+              "field": "date",
+              "calendar_interval": "day",
+              "time_zone": "Europe/Paris"
+            }
+          }
+        }
+      },
+      "Q6": {
+        "size": 1,
+        "query": {
+          "match_phrase": {
+            "texte": "accident vasculaire cérébral"
+          }
+        },
+        "sort": [
+          {
+            "date": {
+              "order": "desc"
+            }
+          },
+          {
+            "id": {
+              "order": "asc"
+            }
+          }
+        ]
+      }
+    }
   }
 }
