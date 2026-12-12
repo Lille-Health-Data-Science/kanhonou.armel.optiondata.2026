@@ -204,5 +204,41 @@
         ]
       }
     }
+  },
+  "D": {
+    "documents": 419,
+    "statuts": {
+      "affirme": 67,
+      "nie": 73,
+      "familial": 55,
+      "hypothese": 16,
+      "absent": 208
+    },
+    "affirmes_service": 22,
+    "mot_cle_precision": 0.483,
+    "mot_cle_rappel": 1.0,
+    "nlp_precision": 0.933,
+    "nlp_rappel": 1.0,
+    "patients_affirmes": 45,
+    "patients_non_codes": 16,
+    "taux_non_codes": 0.356,
+    "liste_non_codes": [
+      "P0019",
+      "P0020",
+      "P0045",
+      "P0052",
+      "P0085",
+      "P0114",
+      "P0121",
+      "P0148",
+      "P0162",
+      "P0164",
+      "P0190",
+      "P0208",
+      "P0209",
+      "P0219",
+      "P0228",
+      "P0246"
+    ]
   }
 }
