@@ -98,6 +98,7 @@ def atelier_cr():
             "texte": pa.Column(str, pa.Check(lambda s: s.str.strip().str.len() > 0)),
         })
         schema.validate(df, lazy=True)
+        print(f"{jour} : {len(df)} documents conformes au schéma Pandera")
         return jour
 
     @task

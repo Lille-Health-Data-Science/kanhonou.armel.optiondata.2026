@@ -1,0 +1,1 @@
+ALERTE 2026-12-12 10:03:02 · atelier_cr.indexer : ConnectionError(('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))) caused by: ProtocolError(('Connection aborted.', RemoteDisconnected('Remote end closed connection without response')))
